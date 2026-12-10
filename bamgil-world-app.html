@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>safami (세파미)</title>
+<meta name="claude:search" content="청소년이 밤에 학교에서 집까지 안전하게 걸어가도록 돕는 게임풍 지도 앱 시안입니다. 실제 동네 지도를 손그림 오버월드 지도처럼 다시 그렸고, 밝은 길과 빠른 길을 고른 뒤 출발하면 위치가 보호자에게 공유되는 모습을 보여 줍니다. 가로등 분포를 밤 모드로 보고 코인으로 스티커를 놓아 지도를 꾸밀 수 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2233;--page:#e3a96b;--panel:#ffffff;--text:#2b2233;--sub:#6b5f78;--chip:#fff3c4;--ok:#2fa05a;--warn:#e5483b;--gold:#ffd23f;--blue:#2f6fed;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#120e1f;--page:#2b2540;--panel:#3a3355;--text:#fff7e0;--sub:#cfc5e6;--chip:#4d4570}}
+:root[data-theme="dark"]{--ink:#120e1f;--page:#2b2540;--panel:#3a3355;--text:#fff7e0;--sub:#cfc5e6;--chip:#4d4570}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--page);color:var(--text);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.5}
+header{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;z-index:3;pointer-events:none}
+h1{margin:0;font-size:24px;font-weight:400;line-height:1.1;color:#fff;text-shadow:0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink)}
+.sub{margin:2px 0 0;font-size:13px;color:#fff;text-shadow:0 2px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink)}
+.coin{display:flex;align-items:center;gap:6px;background:var(--panel);border:3px solid var(--ink);border-radius:999px;padding:2px 14px;box-shadow:0 3px 0 var(--ink);font-size:20px;white-space:nowrap}
+.coin i{width:18px;height:18px;border-radius:50%;background:var(--gold);border:2.5px solid var(--ink);display:inline-block}
+.frame{position:fixed;inset:0;background:var(--page)}
+.scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+svg#map{display:block;width:max(100vw,calc(100vh * 2));width:max(100vw,calc(100dvh * 2));height:100vh;height:100dvh;max-width:none;touch-action:pan-x}
+svg text{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.lbl{font-size:14px;fill:#2b2233;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.rt{fill:none;stroke-width:5;stroke-dasharray:3 9;stroke-linecap:round;stroke-linejoin:round}
+.rt.safe{stroke:#1f9d55}.rt.fast{stroke:#e5483b}
+#overlay,#warnmark{display:none}
+svg.night #overlay,svg.night #warnmark{display:inline}
+#glows{opacity:.55}
+svg.night #glows{opacity:1}
+#dusk{transition:opacity .3s}
+svg.night #dusk{opacity:0}
+.pulse{animation:pl 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{from{opacity:.7;transform:scale(.6)}to{opacity:0;transform:scale(1.9)}}
+button{font:inherit;color:var(--text);cursor:pointer}
+.btn{background:var(--panel);border:3px solid var(--ink);border-radius:12px;padding:8px 10px;box-shadow:0 3px 0 var(--ink);font-size:17px;min-height:44px}
+.btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.btn[aria-pressed="true"]{background:var(--gold);color:#2b2233}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn:disabled{opacity:.6}
+.rail{position:fixed;right:10px;top:calc(60px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;z-index:3}
+.ib{position:relative;width:58px;height:58px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-size:22px;border-radius:14px}
+.ib small{font-size:11px}
+.ib input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ib:has(input:checked){background:var(--gold);color:#2b2233}
+.ib:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.sos{background:#ff9fb8;color:#2b2233}
+.dock{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100vw - 88px));display:flex;flex-direction:column;gap:8px;z-index:3}
+.go{background:#ff6b4a;color:#fff;font-size:22px;width:100%;text-shadow:0 2px 0 var(--ink)}
+.card{background:var(--panel);border:3px solid var(--ink);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--ink);max-height:42vh;overflow:auto}
+.row,.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools{margin-top:8px}
+.info{margin:0;padding:6px 12px;border:3px solid var(--ink);border-radius:12px;background:var(--chip);color:#2b2233;font-size:14px;box-shadow:0 3px 0 var(--ink)}
+#info::after{content:"시연용 샘플 · 옆으로 밀어 지도를 볼 수 있어요";display:block;font-size:12px;opacity:.7}
+.info.warn{background:#ffd9d3;color:#7a1c12}
+.status{display:flex;align-items:center;gap:8px;margin:0;background:var(--panel);border:3px solid var(--ink);border-radius:999px;padding:2px 12px;box-shadow:0 3px 0 var(--ink);font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid var(--ink);flex:none}
+.status.off .dot{background:#9a93a6}.status.warn .dot{background:var(--warn)}
+.stk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.stk .btn{font-size:24px;padding:4px 0;line-height:1.2}
+.hint{margin:6px 0 0;font-size:13px;color:var(--sub)}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translate(-50%,-10px);max-width:calc(100vw - 100px);background:var(--ink);color:#fff;border:3px solid #fff;border-radius:12px;padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center;z-index:5}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-height:560px){.rail{flex-wrap:wrap-reverse;max-height:calc(100vh - 70px);justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.4}#toast{transition:none}}
+.btn[aria-selected="true"]{background:var(--gold);color:#2b2233}
+.seg{margin-bottom:8px}
+.lab{margin:8px 0 4px;font-size:13px;color:var(--sub)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts .btn{min-height:40px;min-width:44px;padding:2px 6px;font-size:20px;line-height:1.2}
+.chrow{display:flex;gap:12px;align-items:center}
+#pv{background:var(--chip);border:3px solid var(--ink);border-radius:14px;flex:none}
+
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0,#ffb36b,#6b3fa0 70%,#2a1f55)}
+.phone{position:relative;container-type:size;width:min(100vw,430px);height:100vh;height:min(100dvh,900px);overflow:hidden;background:var(--page)}
+@media (min-width:500px) and (min-height:700px){.phone{border:10px solid #120e1f;border-radius:44px;box-shadow:0 20px 60px rgba(0,0,0,.45);height:min(94dvh,880px)}}
+header,.frame,.rail,.dock,#toast{position:absolute}
+.frame{inset:0}
+svg#map{height:100cqh;width:max(100cqw,200cqh)}
+.dock{width:min(420px,calc(100cqw - 88px))}
+.card{max-height:42cqh}
+#toast{max-width:calc(100cqw - 100px)}
+.splash{position:absolute;inset:0;z-index:20;display:grid;place-items:center;text-align:center;background:linear-gradient(#ff8a3d,#6b3fa0 70%,#2a1f55);color:#fff;padding:24px}
+.splash h2{font-size:40px;font-weight:400;margin:8px 0;text-shadow:0 3px 0 #2b2233,2px 0 0 #2b2233,-2px 0 0 #2b2233}
+.splash p{margin:0 0 24px;font-size:17px;text-shadow:0 2px 0 #2b2233}
+.sp-ico{font-size:72px;line-height:1.2}
+.splash .go{max-width:300px;margin:0 auto}
+</style>
+</head>
+<body>
+<main class="phone">
+<header>
+<div><h1>safami</h1><p class="sub">솔내고에서 집까지, 한 칸씩</p></div>
+<div class="coin" aria-label="보유 코인"><i></i><span id="coinN">20</span></div>
+</header>
+
+<div class="frame">
+<div class="scroller" id="sc">
+<svg id="map" viewBox="370 150 740 370" preserveAspectRatio="xMidYMid slice" role="img" aria-label="솔내고등학교에서 진흥더블파크 아파트까지 가는 길이 그려진 게임풍 지도">
+<defs>
+<g id="tree"><rect x="-2.5" y="6" width="5" height="7" fill="#8a5a2b" stroke="#2b2233" stroke-width="2"/><circle r="11" fill="#3d9a45" stroke="#2b2233" stroke-width="2.5"/><circle cx="-4" cy="-4" r="3" fill="#6fc766"/></g>
+<g id="apt"><rect x="-11" y="-8" width="22" height="16" rx="2" fill="#f1ece0" stroke="#2b2233" stroke-width="2"/><rect x="-11" y="-8" width="22" height="5" fill="#e5483b" stroke="#2b2233" stroke-width="2"/><rect x="-6" y="1" width="4" height="4" fill="#6ec6e8"/><rect x="2" y="1" width="4" height="4" fill="#6ec6e8"/></g>
+<g id="lamp"><rect x="-1.5" y="-9" width="3" height="12" fill="#2b2233"/><circle cy="-12" r="5.5" fill="#ffd23f" stroke="#2b2233" stroke-width="2"/></g>
+<g id="blamp"><rect x="-1.5" y="-9" width="3" height="12" fill="#2b2233"/><circle cy="-12" r="5.5" fill="#9a93a6" stroke="#2b2233" stroke-width="2"/><text y="-8.5" font-size="10" text-anchor="middle" fill="#2b2233">×</text></g>
+<radialGradient id="hole"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffd23f" stop-opacity=".5"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+<linearGradient id="dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3d" stop-opacity=".42"/><stop offset="1" stop-color="#4b2f86" stop-opacity=".5"/></linearGradient>
+<mask id="nm"><rect x="370" y="150" width="740" height="370" fill="#fff"/><g id="holes"></g></mask>
+</defs>
+<rect x="370" y="150" width="740" height="370" fill="#7cc255"/>
+<ellipse cx="985" cy="515" rx="120" ry="30" fill="#5aa043" stroke="#2b2233" stroke-width="3"/>
+<g id="plots"></g><g id="trees"></g><g id="roads"></g>
+<path id="rt" class="rt safe" d=""/>
+<g id="coinsG"></g><g id="labels"></g>
+<g transform="translate(1022,288)"><rect x="-24" y="-14" width="12" height="32" fill="#f1ece0" stroke="#2b2233" stroke-width="2.5"/><rect x="12" y="-14" width="12" height="32" fill="#f1ece0" stroke="#2b2233" stroke-width="2.5"/><rect x="-12" y="-4" width="24" height="22" fill="#f1ece0" stroke="#2b2233" stroke-width="2.5"/><path d="M-27,-14 L-18,-28 L-9,-14 Z M9,-14 L18,-28 L27,-14 Z" fill="#e5483b" stroke="#2b2233" stroke-width="2.5" stroke-linejoin="round"/><rect x="-4" y="6" width="8" height="12" fill="#7a4a2a" stroke="#2b2233" stroke-width="2"/></g>
+<text class="lbl" x="1022" y="250" style="font-size:17px">진흥더블파크 (집)</text>
+<g><rect x="419" y="330" width="28" height="8" rx="2" fill="#3fae4c" stroke="#2b2233" stroke-width="2.5"/><rect x="422" y="338" width="22" height="14" fill="#3fae4c" stroke="#2b2233" stroke-width="2.5"/><rect x="413" y="308" width="40" height="16" rx="4" fill="#fff" stroke="#2b2233" stroke-width="2.5"/><text x="433" y="320" font-size="12" text-anchor="middle" fill="#2b2233">출발</text></g>
+<rect id="dusk" x="370" y="150" width="740" height="370" fill="url(#dk)" pointer-events="none"/>
+<rect id="overlay" x="370" y="150" width="740" height="370" fill="#121a4a" opacity=".66" mask="url(#nm)" pointer-events="none"/>
+<g id="glows" pointer-events="none"></g>
+<g id="warnmark" pointer-events="none"><text x="765" y="342" font-size="38" text-anchor="middle" fill="#ffd23f" stroke="#2b2233" stroke-width="1.5">!</text></g>
+<g id="lamps"></g><g id="stickers"></g>
+<g id="vil" style="display:none"><g transform="scale(1.5)"><path d="M-7,-6 L-9,-15 L-2,-8 Z M7,-6 L9,-15 L2,-8 Z" fill="#e5483b" stroke="#2b2233" stroke-width="2" stroke-linejoin="round"/><circle r="9" fill="#6b3fa0" stroke="#2b2233" stroke-width="2.5"/><circle cx="-3.5" cy="-1" r="2.3" fill="#ffd23f"/><circle cx="3.5" cy="-1" r="2.3" fill="#ffd23f"/><path d="M-6,-4.5 L-1.5,-2.5 M6,-4.5 L1.5,-2.5" stroke="#2b2233" stroke-width="1.6" fill="none"/><path d="M-4,4 L-2,6 L0,4 L2,6 L4,4" stroke="#2b2233" stroke-width="1.6" fill="none"/></g></g>
+<g id="me"><g transform="scale(1.5)"><circle class="pulse" r="14" fill="#2f6fed" id="ring" style="display:none"/><g id="av"></g></g></g>
+</svg>
+</div>
+</div>
+<nav class="rail" aria-label="도구">
+<button class="btn ib" id="rSafe" aria-pressed="true" aria-label="밝은 길 (추천)"><span>💡</span><small>밝은 길</small></button>
+<button class="btn ib" id="rFast" aria-pressed="false" aria-label="빠른 길"><span>⚡</span><small>빠른 길</small></button>
+<button class="btn ib" id="bDeco" aria-pressed="false" aria-controls="p2"><span>🎨</span><small>꾸미기</small></button>
+<button class="btn ib" id="nightBtn" aria-pressed="false" aria-label="가로등 보기"><span>🌙</span><small>가로등</small></button>
+<label class="btn ib"><input type="checkbox" id="share" checked aria-label="내 위치 공유"><span>📍</span><small>공유</small></label>
+<button class="btn ib sos" id="sosb" aria-label="SOS 보내기"><span>🆘</span><small>SOS</small></button>
+</nav>
+<div class="dock">
+<p class="info" id="info"></p>
+<section id="p2" class="card" aria-label="꾸미기" hidden>
+<div class="row seg" role="tablist"><button class="btn" id="dBg" role="tab" aria-selected="true">🌳 배경</button><button class="btn" id="dCh" role="tab" aria-selected="false">🙂 캐릭터</button></div>
+<div id="dp1">
+<div class="stk" id="stk" role="group" aria-label="스티커 고르기"></div>
+<p class="hint">스티커 하나에 코인 5개예요. 고른 뒤 지도를 눌러 놓아 보세요. 코인은 밝은 길을 걸을 때만 모여요.</p>
+<div class="tools"><button class="btn" id="undo">되돌리기</button><button class="btn" id="clr">모두 지우기</button></div>
+</div>
+<div id="dp2" hidden>
+<div class="chrow"><svg id="pv" viewBox="-16 -26 32 38" width="72" height="86" role="img" aria-label="내 캐릭터 미리보기"><g id="pvg"></g></svg><div><p class="lab" style="margin-top:0">종류</p><div class="opts" id="oKind"></div></div></div>
+<p class="lab">표정</p><div class="opts" id="oFace"></div>
+<p class="lab">머리</p><div class="opts" id="oHat"></div>
+</div>
+</section>
+<p class="status" id="status"><span class="dot"></span><span id="stxt"></span></p>
+<button class="btn go" id="go">출발!</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="splash" class="splash"><div><div class="sp-ico">🌙</div><h2>밤길 월드</h2><p>솔내고등학교에서 진흥더블파크까지<br>밝은 길로 안전하게 돌아가요</p><button class="btn go" id="start">귀가 시작하기</button></div></div>
+</main>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)},NS='http://www.w3.org/2000/svg',svg=$('#map'),X0=370,W=740;
+function mk(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e}
+function put(id,x,y,s,p){var g=mk('g',{transform:'translate('+x+','+y+') scale('+(s||1)+')'},p);mk('use',{href:'#'+id},g);return g}
+var maj=['M394,150 L394,520','M735,150 L712,300 L698,420 L688,520','M394,266 L716,259','M716,259 L790,200 L830,170 L848,150','M830,170 L1100,180','M394,465 L690,470'];
+var mnr=['M433,352 L394,352','M433,352 L520,372','M520,372 L704,368','M710,318 L832,322','M832,322 L826,520','M832,333 L1035,335','M935,178 L935,335','M935,285 L1000,285','M1035,335 L1033,445'];
+var pr=$('#roads');
+maj.forEach(function(d){mk('path',{d:d,fill:'none',stroke:'#2b2233','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round'},pr)});
+mnr.forEach(function(d){mk('path',{d:d,fill:'none',stroke:'#2b2233','stroke-width':16,'stroke-linecap':'round','stroke-linejoin':'round'},pr)});
+maj.forEach(function(d){mk('path',{d:d,fill:'none',stroke:'#ecd9a0','stroke-width':16,'stroke-linecap':'round','stroke-linejoin':'round'},pr)});
+mnr.forEach(function(d){mk('path',{d:d,fill:'none',stroke:'#ecd9a0','stroke-width':10,'stroke-linecap':'round','stroke-linejoin':'round'},pr)});
+var pp=$('#plots');
+[[410,160,85,92,0],[510,160,70,92,0],[592,170,100,82,0],[845,192,82,128,0],[952,196,138,126,0],[402,285,118,70,1],[512,275,72,90,1],[592,278,100,82,0],[724,274,100,38,0],[724,338,98,50,0],[724,396,98,60,0],[846,344,176,92,0],[545,382,142,76,0],[402,380,120,78,0],[535,478,145,40,1]].forEach(function(a){
+mk('rect',{x:a[0],y:a[1],width:a[2],height:a[3],rx:8,fill:a[4]?'#9bd6f2':'#a9de7c',stroke:a[4]?'#2b2233':'#4a9a3e','stroke-width':2.5},pp);
+if(a[4]){put('apt',a[0]+a[2]/2,a[1]+a[3]/2-2,a[3]>60?1.9:1.5,pp);return}
+var c=Math.max(1,Math.floor(a[2]/34)),r=Math.max(1,Math.floor(a[3]/30));
+for(var i=0;i<c;i++)for(var j=0;j<r;j++){var x=a[0]+a[2]*(i+.5)/c,y=a[1]+a[3]*(j+.5)/r;if(Math.hypot(x-1022,y-285)<46)continue;put('apt',x,y,1,pp)}});
+[[1010,165],[1065,160],[430,505],[500,500],[705,500],[765,508],[870,478],[925,492],[1040,478],[1085,500],[860,505],[1100,230],[1100,420]].forEach(function(t){put('tree',t[0],t[1],1.3,$('#trees'))});
+[['솔내고등학교',461,300],['송북초',548,300],['양정교회',642,300],['신일아파트',773,356],['송천현대',773,440],['광진한솔',616,420],['KCC스위첸',886,210],['송천아이파크',934,412],['올리브영',748,246],['송천우체국',468,462],['건지산',985,512]].forEach(function(a){var t=mk('text',{'class':'lbl',x:a[1],y:a[2]},$('#labels'));t.textContent=a[0]});
+
+var P={safe:'M433,352 L394,352 L394,266 L716,259 L790,200 L830,170 L935,178 L935,285 L1000,285',fast:'M433,352 L520,372 L704,368 L710,318 L832,322 L832,333 L935,333 L935,285 L1000,285'};
+var pth={};['safe','fast'].forEach(function(k){pth[k]=mk('path',{d:P[k],fill:'none',stroke:'none'})});
+var LL=[];function addLamp(x,y){LL.push([x,y]);put('lamp',x,y,1.3,$('#lamps'));mk('circle',{cx:x,cy:y-12,r:62,fill:'url(#hole)'},$('#holes'));mk('circle',{cx:x,cy:y-12,r:54,fill:'url(#glow)'},$('#glows'))}
+var Ls=pth.safe.getTotalLength(),nl=0;
+for(var l=30;l<Ls-20;l+=55){var a=pth.safe.getPointAtLength(l),b=pth.safe.getPointAtLength(l+2),dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||1;addLamp(a.x-dy/m*13,a.y+dx/m*13);nl++}
+[[560,388],[640,384],[694,348],[852,350],[905,350],[950,312],[600,484],[760,484]].forEach(function(l){addLamp(l[0],l[1])});
+[[745,338],[792,338]].forEach(function(l){put('blamp',l[0],l[1],1.3,$('#lamps'))});
+var R={safe:{t:'밝은 길 · 약 12분 · 큰길 위주로 가로등 '+nl+'개가 켜져 있어요. 악당은 불빛 아래서 느려지고, 걸으면 코인이 모여요.',w:0},fast:{t:'빠른 길 · 약 9분 · 골목 구간은 가로등이 꺼져 있어 악당이 따라붙어요. 코인은 모이지 않아요.',w:1}};
+var coinArr=[];
+[.08,.2,.33,.46,.6,.72,.85,.95].forEach(function(f){var p=pth.safe.getPointAtLength(f*Ls),g=mk('g',{transform:'translate('+p.x+','+p.y+') scale(1.2)'},$('#coinsG'));mk('circle',{r:6,fill:'#ffd23f',stroke:'#2b2233','stroke-width':2.5},g);mk('circle',{cx:-1.5,cy:-1.5,r:1.8,fill:'#fff6b0'},g);coinArr.push({len:f*Ls,el:g,got:false})});
+
+var st={r:'safe',coins:20,mv:false,len:0,last:0,warned:false,dark:false,stk:'🌳',placed:[],gap:100,caught:0,near:false,intro:false};
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},2800)}
+function setCoins(n){st.coins=n;$('#coinN').textContent=n}
+function follow(p){var sc=$('#sc');sc.scrollLeft=(p.x-X0)*(svg.getBoundingClientRect().width/W)-sc.clientWidth/2}
+function place(){var p=pth[st.r].getPointAtLength(st.len);$('#me').setAttribute('transform','translate('+p.x+','+p.y+')');follow(p);return p}
+function status(){var s=$('#status'),tx=$('#stxt'),sh=$('#share').checked;s.className='status';
+if(!sh){s.classList.add('off');tx.textContent='위치 공유가 꺼져 있어요. 보호자가 내 위치를 볼 수 없어요.'}
+else if(st.near){s.classList.add('warn');tx.textContent='악당이 바로 뒤에 있어요! 가로등 불빛 쪽으로 가요.'}
+else if(st.dark){s.classList.add('warn');tx.textContent='어두운 구간이에요. 위치는 보호자에게 계속 전달돼요.'}
+else if(st.mv)tx.textContent='이동 중 · 보호자 지도에 실시간으로 공유 중이에요.';
+else tx.textContent='출발하면 보호자 지도에 내 위치가 공유돼요.';
+$('#ring').style.display=(sh&&st.mv)?'inline':'none'}
+function setRoute(r){if(st.mv)return;st.r=r;st.len=0;st.warned=false;st.dark=false;st.gap=100;st.caught=0;st.near=false;st.intro=false;$('#vil').style.display='none';
+$('#rt').setAttribute('d',P[r]);$('#rt').setAttribute('class','rt '+r);
+$('#rSafe').setAttribute('aria-pressed',r==='safe');$('#rFast').setAttribute('aria-pressed',r==='fast');
+var i=$('#info');i.textContent=R[r].t;i.className='info'+(R[r].w?' warn':'');
+coinArr.forEach(function(c){c.got=false;c.el.style.display=''});place();status()}
+function nearLamp(p){for(var i=0;i<LL.length;i++)if(Math.hypot(p.x-LL[i][0],p.y-LL[i][1])<62)return true;return false}
+function chase(p,dt){var f=st.dark?2.2:(nearLamp(p)?.8:1);st.gap=Math.max(0,Math.min(130,st.gap+dt*110*(1-f)));
+var v=$('#vil'),vp=pth[st.r].getPointAtLength(Math.max(0,st.len-st.gap));v.setAttribute('transform','translate('+vp.x+','+vp.y+')');v.style.display=st.len>30?'inline':'none';
+if(st.len<=30)return;
+if(!st.intro){st.intro=true;toast('악당이 뒤에서 쫓아와요! 가로등 불빛 아래에서는 느려져요.')}
+var n=st.gap<60;if(n!==st.near){st.near=n;status()}
+if(st.gap<22){st.caught++;st.gap=100;setCoins(Math.max(0,st.coins-5));toast('악당에게 잡혔어요! 코인 5개를 잃었어요. 밝은 길로 가면 안전해요.')}}
+function frame(t){if(!st.mv)return;var dt=Math.min((t-st.last)/1000,.1);st.last=t;var L=pth[st.r].getTotalLength();st.len=Math.min(L,st.len+dt*110);var p=place();chase(p,dt);
+if(st.r==='safe')coinArr.forEach(function(c){if(!c.got&&st.len>=c.len-2){c.got=true;c.el.style.display='none';setCoins(st.coins+5)}});
+var d=st.r==='fast'&&Math.hypot(p.x-765,p.y-327)<58;
+if(d!==st.dark){st.dark=d;if(d&&!st.warned){st.warned=true;toast('가로등이 꺼진 어두운 골목이에요. 다음엔 밝은 길로 가 봐요.')}status()}
+if(st.len>=L){st.mv=false;$('#go').disabled=false;$('#go').textContent='다시 출발';$('#vil').style.display='none';var cg=st.caught;setCoins(st.coins+(cg?10:20));st.dark=false;st.near=false;status();toast(cg?'도착! 보호자에게 도착 알림을 보냈어요. 악당에게 잡힌 적이 있어서 코인은 10개만 받았어요.':'도착! 악당을 완전히 따돌렸어요. 코인 20개를 받았어요.');return}
+requestAnimationFrame(frame)}
+$('#go').onclick=function(){if(st.mv)return;if(st.len>0)setRoute(st.r);st.mv=true;st.last=performance.now();this.disabled=true;this.textContent='이동 중…';status();requestAnimationFrame(frame)};
+$('#rSafe').onclick=function(){setRoute('safe')};$('#rFast').onclick=function(){setRoute('fast')};
+$('#share').onchange=status;
+$('#nightBtn').onclick=function(){var on=!svg.classList.contains('night');svg.classList.toggle('night',on);this.setAttribute('aria-pressed',on);this.setAttribute('aria-label',on?'낮으로 보기':'가로등 보기');this.innerHTML=on?'<span>☀️</span><small>낮으로</small>':'<span>🌙</span><small>가로등</small>'};
+$('#sosb').onclick=function(){toast('SOS 시연: 내 위치와 함께 보호자에게 알림을 보냈어요.')};
+$('#bDeco').onclick=function(){var el=$('#p2'),on=el.hidden;el.hidden=!on;this.setAttribute('aria-pressed',on)};
+['🌳','🌸','🍄','⭐','🚩','🏠'].forEach(function(e,i){var b=document.createElement('button');b.className='btn';b.textContent=e;b.setAttribute('aria-label','스티커 '+(i+1));b.setAttribute('aria-pressed',i===0);b.onclick=function(){st.stk=e;[].forEach.call($('#stk').children,function(x){x.setAttribute('aria-pressed',x===b)})};$('#stk').appendChild(b)});
+svg.addEventListener('click',function(e){if($('#p2').hidden||$('#dp1').hidden)return;if(st.placed.length>=40){toast('스티커는 40개까지 놓을 수 있어요.');return}
+if(st.coins<5){toast('코인이 부족해요. 밝은 길을 걸으면 모여요.');return}
+var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var q=pt.matrixTransform(svg.getScreenCTM().inverse());
+var t=mk('text',{x:q.x,y:q.y,'font-size':26,'text-anchor':'middle','dominant-baseline':'central'},$('#stickers'));t.textContent=st.stk;st.placed.push(t);setCoins(st.coins-5)});
+$('#undo').onclick=function(){var t=st.placed.pop();if(t){t.remove();setCoins(st.coins+5)}};
+$('#clr').onclick=function(){while(st.placed.length){st.placed.pop().remove();setCoins(st.coins+5)}};
+var FACE=[['😊','웃음'],['😉','윙크'],['😮','놀람'],['😟','걱정'],['😴','졸림']],KIND=[['🧒','사람'],['🐰','토끼'],['🐱','고양이']],HAT=[['🚫','없음'],['🧢','모자'],['💇','갈색 머리'],['👧','양갈래'],['👑','왕관'],['🎀','리본']],KK=['kid','rabbit','cat'];
+st.ch={kind:'kid',face:0,hat:1};
+try{var sv=JSON.parse(localStorage.getItem('safami_ch')||'null');if(sv&&KK.indexOf(sv.kind)>-1)st.ch=sv}catch(e){}
+function drawAv(g,c){while(g.firstChild)g.removeChild(g.firstChild);
+var I='#2b2233',k=c.kind,sk=k==='cat'?'#f5a85a':k==='rabbit'?'#ffffff':'#f2c9a0';
+function a(n,t){return mk(n,t,g)}
+function ln(d,w,f){return a('path',{d:d,fill:f||'none',stroke:I,'stroke-width':w||1.6,'stroke-linecap':'round','stroke-linejoin':'round'})}
+function E(x,y,r){a('circle',{cx:x,cy:y,r:r||1.3,fill:I})}
+if(c.hat===3)[-10,10].forEach(function(x){a('circle',{cx:x,cy:1,r:3.5,fill:'#7a4a2a',stroke:I,'stroke-width':2})});
+if(k==='rabbit')[-4.5,4.5].forEach(function(x){a('ellipse',{cx:x,cy:-14,rx:3,ry:8,fill:'#fff',stroke:I,'stroke-width':2});a('ellipse',{cx:x,cy:-14,rx:1.2,ry:5,fill:'#ffb3c6'})});
+if(k==='cat')ln('M-9,-3 L-7,-14 L-1,-8 Z M9,-3 L7,-14 L1,-8 Z',2,sk);
+a('circle',{r:9,fill:sk,stroke:I,'stroke-width':2.5});
+var h=c.hat,f=c.face;
+if(h===1)ln('M-9,-1 A9,9 0 0 1 9,-1 Z',2.5,'#e5483b');
+if(h===2||h===3)ln('M-9,-2 A9,9 0 0 1 9,-2 Q4,-5 0,-3 Q-4,-5 -9,-2 Z',2.5,'#7a4a2a');
+if(h===4)ln('M-6,-8 L-7,-15 L-3,-11 L0,-16 L3,-11 L7,-15 L6,-8 Z',2,'#ffd23f');
+if(h===5){ln('M5,-8 L-1,-13 L-1,-4 Z M5,-8 L11,-13 L11,-4 Z',1.8,'#ff7aa8');a('circle',{cx:5,cy:-8,r:1.8,fill:'#ff4f8a',stroke:I,'stroke-width':1.2})}
+if(k==='rabbit'){a('circle',{cx:-6,cy:5,r:1.8,fill:'#ffb3c6',opacity:.8});a('circle',{cx:6,cy:5,r:1.8,fill:'#ffb3c6',opacity:.8})}
+if(f===0){E(-3,2.5);E(3,2.5);ln('M-3,5 Q0,8 3,5')}
+if(f===1){E(-3,2.5);ln('M1.5,3 Q3,0.8 4.5,3');ln('M-3,5 Q0,9 3,5 Z',1.4,'#e5483b')}
+if(f===2){E(-3,2.5,1.7);E(3,2.5,1.7);a('ellipse',{cx:0,cy:6.3,rx:1.7,ry:2.2,fill:I})}
+if(f===3){E(-3,3);E(3,3);ln('M-5,0.5 L-1.5,-0.8');ln('M5,0.5 L1.5,-0.8');ln('M-3,7.5 Q0,5 3,7.5');a('circle',{cx:-5.2,cy:5.5,r:1.2,fill:'#6ec6e8'})}
+if(f===4){ln('M-5,3 L-1.5,3');ln('M1.5,3 L5,3');a('ellipse',{cx:0,cy:6.3,rx:1.2,ry:1.4,fill:'none',stroke:I,'stroke-width':1.3});var z=a('text',{x:8,y:-5,'font-size':7,fill:I});z.textContent='z'}
+if(k==='cat'){ln('M-1,4 L1,4 L0,5.2 Z',1,'#ff7aa8');ln('M-8,4 L-13,3 M-8,6 L-13,7 M8,4 L13,3 M8,6 L13,7',1.1)}}
+function refAv(){drawAv($('#av'),st.ch);drawAv($('#pvg'),st.ch);[['oKind',KK.indexOf(st.ch.kind)],['oFace',st.ch.face],['oHat',st.ch.hat]].forEach(function(q){[].forEach.call($('#'+q[0]).children,function(b,i){b.setAttribute('aria-pressed',i===q[1])})});try{localStorage.setItem('safami_ch',JSON.stringify(st.ch))}catch(e){}}
+function mkOpts(id,arr,fn){arr.forEach(function(x,i){var b=document.createElement('button');b.className='btn';b.textContent=x[0];b.setAttribute('aria-label',x[1]);b.title=x[1];b.onclick=function(){fn(i);refAv()};$('#'+id).appendChild(b)})}
+mkOpts('oKind',KIND,function(i){st.ch.kind=KK[i]});mkOpts('oFace',FACE,function(i){st.ch.face=i});mkOpts('oHat',HAT,function(i){st.ch.hat=i});
+function dtab(i){$('#dp1').hidden=i!==0;$('#dp2').hidden=i!==1;$('#dBg').setAttribute('aria-selected',i===0);$('#dCh').setAttribute('aria-selected',i===1)}
+$('#dBg').onclick=function(){dtab(0)};$('#dCh').onclick=function(){dtab(1)};
+refAv();
+$('#start').onclick=function(){$('#splash').hidden=true;place()};
+setRoute('safe');
+})();
+</script>
+</body>
+</html>
