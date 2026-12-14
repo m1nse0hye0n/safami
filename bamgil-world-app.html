@@ -12,7 +12,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
-body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0,#ffb36b,#6b3fa0 70%,#2a1f55);color:var(--text);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.5}
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0,#ffb36b,#6b3fa0 70%,#2a1f55);color:var(--text);font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
 .zoom{position:absolute;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:3}
 .zoom .btn{width:58px;height:52px;padding:0;font-size:28px;line-height:1;border-radius:14px}
 /* 폰 화면: 실제 스마트폰 비율 9:19.5 (예: 393×852) */
@@ -56,13 +56,13 @@ button{font:inherit;color:var(--text);cursor:pointer}
 .go{background:#ff6b4a;color:#fff;font-size:22px;width:100%;text-shadow:0 2px 0 var(--ink)}
 .card{background:var(--panel);border:3px solid var(--ink);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--ink);max-height:42cqh;overflow:auto}
 .row,.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools{margin-top:8px}
-.info{margin:0;padding:6px 12px;border:3px solid var(--ink);border-radius:12px;background:var(--chip);font-size:14px;box-shadow:0 3px 0 var(--ink)}
+.info{margin:0;padding:6px 12px;border:3px solid var(--ink);border-radius:12px;background:var(--chip);font-size:13px;box-shadow:0 3px 0 var(--ink)}
 .info.warn{background:#ffd9d3;color:#7a1c12}
 .status{display:flex;align-items:center;gap:8px;margin:0;background:var(--panel);border:3px solid var(--ink);border-radius:999px;padding:2px 12px;box-shadow:0 3px 0 var(--ink);font-size:14px}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid var(--ink);flex:none}
 .status.off .dot{background:#9a93a6}.status.warn .dot{background:var(--warn)}
 .stk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.stk .btn{font-size:24px;padding:4px 0}
-.hint{margin:6px 0 0;font-size:13px;color:var(--sub)}
+.hint{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--sub)}
 .lab{margin:8px 0 4px;font-size:13px;color:var(--sub)}
 .opts{display:flex;flex-wrap:wrap;gap:6px}.opts .btn{min-height:40px;min-width:44px;padding:2px 6px;font-size:20px}
 .chrow{display:flex;gap:12px;align-items:center}
@@ -126,7 +126,7 @@ button{font:inherit;color:var(--text);cursor:pointer}
 <section id="p2" class="card" aria-label="꾸미기" hidden>
 <div class="row seg" role="tablist"><button class="btn" id="dBg" role="tab" aria-selected="true">🌳 배경</button><button class="btn" id="dCh" role="tab" aria-selected="false">🙂 캐릭터</button></div>
 <div id="dp1"><div class="stk" id="stk" role="group" aria-label="스티커 고르기"></div>
-<p class="hint">스티커 하나에 코인 5개예요. 고른 뒤 지도를 눌러 놓아 보세요. 코인은 밝은 길을 걸을 때만 모여요.</p>
+<p class="hint">스티커 하나에 코인 5개예요.<br>고른 뒤 지도를 눌러 놓아 보세요.<br>코인은 밝은 길을 걸을 때만 모여요.</p>
 <div class="tools"><button class="btn" id="undo">되돌리기</button><button class="btn" id="clr">모두 지우기</button></div></div>
 <div id="dp2" hidden><div class="chrow"><svg id="pv" viewBox="-16 -26 32 38" width="72" height="86" role="img" aria-label="내 캐릭터 미리보기"><g id="pvg"></g></svg><div><p class="lab" style="margin-top:0">종류</p><div class="opts" id="oKind"></div></div></div>
 <p class="lab">표정</p><div class="opts" id="oFace"></div><p class="lab">머리</p><div class="opts" id="oHat"></div></div>
@@ -186,6 +186,7 @@ function follow(p){var sc=$('#sc'),r=svg.getBoundingClientRect(),k=Math.max(r.wi
 function place(){var p=pth[st.r].getPointAtLength(st.len);$('#me').setAttribute('transform','translate('+p.x+','+p.y+')');follow(p);return p}
 function status(){var s=$('#status'),tx=$('#stxt'),sh=$('#share').checked;s.className='status';
 if(!sh){s.classList.add('off');tx.textContent='위치 공유가 꺼져 있어요. 보호자가 내 위치를 볼 수 없어요.'}
+else if(st.paused)tx.textContent='일시중지 중 · 위치 공유는 계속돼요.';
 else if(st.near){s.classList.add('warn');tx.textContent='악당이 바로 뒤에 있어요! 가로등 불빛 쪽으로 가요.'}
 else if(st.dark){s.classList.add('warn');tx.textContent='어두운 구간이에요. 위치는 보호자에게 계속 전달돼요.'}
 else if(st.mv)tx.textContent='이동 중 · 보호자 지도에 실시간으로 공유 중이에요.';
@@ -204,13 +205,17 @@ if(st.len<=30)return;
 if(!st.intro){st.intro=true;toast('악당이 뒤에서 쫓아와요! 가로등 불빛 아래에서는 느려져요.')}
 var n=st.gap<60;if(n!==st.near){st.near=n;status()}
 if(st.gap<22){hitFace();st.caught++;st.gap=100;setCoins(Math.max(0,st.coins-5));toast('악당에게 잡혔어요! 코인 5개를 잃었어요. 밝은 길로 가면 안전해요.')}}
-function frame(t){if(!st.mv)return;var dt=Math.min((t-st.last)/1000,.1);st.last=t;var L=pth[st.r].getTotalLength();st.len=Math.min(L,st.len+dt*95);var p=place();chase(p,dt);
+function frame(t){if(!st.mv||st.paused)return;var dt=Math.min((t-st.last)/1000,.1);st.last=t;var L=pth[st.r].getTotalLength();st.len=Math.min(L,st.len+dt*95);var p=place();chase(p,dt);
 if(st.r==='safe')coinArr.forEach(function(c){if(!c.got&&st.len>=c.len-2){c.got=true;c.el.style.display='none';setCoins(st.coins+5)}});
 var d=st.r==='fast'&&DZ.some(function(z){return Math.hypot(p.x-z[0],p.y-z[1])<z[2]});
 if(d!==st.dark){st.dark=d;if(d&&!st.warned){st.warned=true;toast('가로등이 꺼진 어두운 골목이에요. 다음엔 밝은 길로 가 봐요.')}status()}
 if(st.len>=L){st.mv=false;$('.rail').hidden=false;$('#go').disabled=false;$('#go').textContent='다시 출발';$('#vil').style.display='none';var cg=st.caught;setCoins(st.coins+(cg?10:20));st.dark=false;st.near=false;status();toast(cg?'도착! 보호자에게 도착 알림을 보냈어요. 악당에게 잡힌 적이 있어서 코인은 10개만 받았어요.':'도착! 악당을 완전히 따돌렸어요. 코인 20개를 받았어요.');return}
 requestAnimationFrame(frame)}
-$('#go').onclick=function(){if(st.mv)return;if(st.len>0)setRoute(st.r);st.mv=true;$('.rail').hidden=true;$('#p2').hidden=true;$('#bDeco').setAttribute('aria-pressed',false);st.last=performance.now();this.disabled=true;this.textContent='이동 중…';status();requestAnimationFrame(frame)};
+$('#go').onclick=function(){
+if(st.mv){if(!st.paused){st.paused=true;this.textContent='▶ 계속 가기';$('.rail').hidden=false;status();toast('귀가를 잠깐 멈췄어요. 위치 공유는 계속돼요.')}
+else{st.paused=false;$('.rail').hidden=true;$('#p2').hidden=true;$('#bDeco').setAttribute('aria-pressed',false);this.textContent='⏸ 일시중지';st.last=performance.now();status();requestAnimationFrame(frame)}
+return}
+if(st.len>0)setRoute(st.r);st.mv=true;st.paused=false;$('.rail').hidden=true;$('#p2').hidden=true;$('#bDeco').setAttribute('aria-pressed',false);st.last=performance.now();this.textContent='⏸ 일시중지';status();requestAnimationFrame(frame)};
 $('#rSafe').onclick=function(){setRoute('safe')};$('#rFast').onclick=function(){setRoute('fast')};
 $('#share').onchange=status;
 $('#nightBtn').onclick=function(){var on=!svg.classList.contains('night');svg.classList.toggle('night',on);this.setAttribute('aria-pressed',on);this.setAttribute('aria-label',on?'낮으로 보기':'가로등 보기');this.innerHTML=on?'<span>☀️</span><small>낮으로</small>':'<span>🌙</span><small>가로등</small>'};
